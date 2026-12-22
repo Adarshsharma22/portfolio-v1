@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, ChevronDown, Moon, Palette, Sun } from "lucide-react";
+import { Check, ChevronDown, Leaf, Moon, Palette, Sun } from "lucide-react";
 import { THEME_OPTIONS, type ThemeName } from "@/types/theme";
 import { cn } from "@/lib/utils";
 import { useTheme } from "./ThemeProvider";
@@ -19,6 +19,7 @@ const THEME_ICONS: Record<ThemeName, typeof Palette> = {
   black: Moon,
   white: Sun,
   signature: Palette,
+  green: Leaf,
 };
 
 export function ThemeSwitcher({
@@ -28,6 +29,8 @@ export function ThemeSwitcher({
   const { theme, setTheme } = useTheme();
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   useEffect(() => {
     if (!open) return;
@@ -40,7 +43,26 @@ export function ThemeSwitcher({
       }
     };
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") {
+        setOpen(false);
+        triggerRef.current?.focus();
+        return;
+      }
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        const buttons = itemRefs.current.filter(
+          (el): el is HTMLButtonElement => Boolean(el)
+        );
+        if (buttons.length === 0) return;
+        event.preventDefault();
+        const activeIdx = buttons.indexOf(
+          document.activeElement as HTMLButtonElement
+        );
+        const nextIdx =
+          event.key === "ArrowDown"
+            ? (activeIdx + 1) % buttons.length
+            : (activeIdx - 1 + buttons.length) % buttons.length;
+        buttons[nextIdx]?.focus();
+      }
     };
     document.addEventListener("mousedown", handlePointerDown);
     document.addEventListener("keydown", handleKeyDown);
@@ -93,6 +115,7 @@ export function ThemeSwitcher({
   return (
     <div ref={containerRef} className={cn("relative inline-block", className)}>
       <button
+        ref={triggerRef}
         type="button"
         aria-haspopup="menu"
         aria-expanded={open}
@@ -118,25 +141,29 @@ export function ThemeSwitcher({
         <div
           role="menu"
           aria-label="Available themes"
-          className="absolute right-0 mt-2 w-72 rounded-2xl border border-border-default bg-surface p-2 z-50 theme-transition"
+          className="absolute right-0 mt-2 w-[min(18rem,calc(100vw-2rem))] rounded-2xl border border-border-default bg-surface p-2 z-[60] theme-transition"
           style={{ boxShadow: "var(--shadow-elevated)" }}
         >
           <p className="px-2.5 pt-1 pb-2 font-mono text-[10px] uppercase tracking-[0.14em] text-fg-muted">
             Select Theme
           </p>
           <div className="flex flex-col gap-1">
-            {THEME_OPTIONS.map((option) => {
+            {THEME_OPTIONS.map((option, index) => {
               const Icon = THEME_ICONS[option.id];
               const active = theme === option.id;
               return (
                 <button
                   key={option.id}
+                  ref={(el) => {
+                    itemRefs.current[index] = el;
+                  }}
                   type="button"
                   role="menuitemradio"
                   aria-checked={active}
                   onClick={() => {
                     setTheme(option.id);
                     setOpen(false);
+                    triggerRef.current?.focus();
                   }}
                   className={cn(
                     "flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left transition-colors cursor-pointer",

@@ -10,7 +10,7 @@ export interface IThemeSettings extends Document {
   updatedAt: Date;
 }
 
-const VALID_THEMES: ThemeName[] = ["black", "white", "signature"];
+const VALID_THEMES: ThemeName[] = ["black", "white", "signature", "green"];
 
 const ThemeSettingsSchema = new Schema<IThemeSettings>(
   {

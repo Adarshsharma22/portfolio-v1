@@ -334,7 +334,7 @@ export const THEME_SETTINGS_SEED: {
 } = {
   key: SINGLETON_KEY,
   defaultTheme: "black",
-  enabledThemes: ["black", "white", "signature"],
+  enabledThemes: ["black", "white", "signature", "green"],
   allowUserSwitching: true,
 };
 

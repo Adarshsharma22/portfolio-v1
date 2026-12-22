@@ -7,7 +7,7 @@ import {
 import { cn } from "@/lib/utils";
 
 const baseFieldClasses =
-  "w-full rounded-[0.75rem] border border-border-default bg-surface px-4 py-3 text-sm text-fg-primary placeholder:text-fg-muted transition-colors theme-transition focus:border-border-strong focus:outline-none disabled:cursor-not-allowed disabled:opacity-50";
+  "w-full min-w-0 rounded-[0.75rem] border border-border-default bg-surface px-4 py-3 text-sm text-fg-primary placeholder:text-fg-muted transition-colors theme-transition focus:border-border-strong focus:outline-none disabled:cursor-not-allowed disabled:opacity-50";
 
 export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string;

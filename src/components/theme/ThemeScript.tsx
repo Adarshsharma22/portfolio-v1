@@ -11,7 +11,7 @@ interface ThemeScriptProps {
 export function ThemeScript({ defaultTheme = DEFAULT_THEME }: ThemeScriptProps) {
   const script = `(function(){try{var k=${JSON.stringify(
     THEME_STORAGE_KEY
-  )};var v=window.localStorage.getItem(k);var t=(v==="black"||v==="white"||v==="signature")?v:${JSON.stringify(
+  )};var v=window.localStorage.getItem(k);var t=(v==="black"||v==="white"||v==="signature"||v==="green")?v:${JSON.stringify(
     defaultTheme
   )};document.documentElement.setAttribute("data-theme",t);}catch(e){document.documentElement.setAttribute("data-theme",${JSON.stringify(
     defaultTheme

@@ -42,6 +42,14 @@ export function apiError(
   return NextResponse.json(body, { status, headers });
 }
 
+export async function parseJsonBody(request: Request): Promise<unknown> {
+  try {
+    return await request.json();
+  } catch {
+    throw new Error("INVALID_JSON");
+  }
+}
+
 export function handleApiError(error: unknown) {
   if (error instanceof ZodError) {
     const details: Record<string, string[]> = {};
@@ -54,6 +62,9 @@ export function handleApiError(error: unknown) {
   }
 
   if (error instanceof Error) {
+    if (error.message === "INVALID_JSON") {
+      return apiError("Invalid JSON request body", 400);
+    }
     if (error.message === "UNAUTHORIZED") {
       return apiError("Authentication required", 401);
     }
@@ -66,13 +77,24 @@ export function handleApiError(error: unknown) {
     if (error.message.startsWith("Missing required environment variable:")) {
       return apiError("Service is not configured yet", 503);
     }
+    if (error.message.startsWith("Database connection failed:")) {
+      if (process.env.NODE_ENV === "development") {
+        console.error("[DB Error]", error.message);
+      }
+      return apiError("Database service unavailable", 503);
+    }
+    if (error.name === "ValidationError" || error.name === "CastError") {
+      return apiError("Invalid request data", 400);
+    }
     // MongoDB duplicate key error
     if ("code" in error && (error as { code?: number }).code === 11000) {
       return apiError("A record with this unique value already exists", 409);
     }
-    console.error("[API Error]", error.message);
-  } else {
-    console.error("[API Error]", error);
+    if (process.env.NODE_ENV === "development") {
+      console.error("[API Error]", error.message);
+    }
+  } else if (process.env.NODE_ENV === "development") {
+    console.error("[API Error]", "Unknown error");
   }
 
   return apiError("Internal server error", 500);

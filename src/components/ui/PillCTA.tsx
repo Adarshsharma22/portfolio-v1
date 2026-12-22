@@ -38,7 +38,7 @@ export function PillCTA({
   const pillClasses = cn(
     "inline-flex items-center justify-center rounded-full italic font-medium transition-all duration-200 theme-transition whitespace-nowrap",
     size === "hero"
-      ? "h-12 px-8 text-base sm:h-14 sm:px-12 sm:text-lg lg:h-16 lg:px-16"
+      ? "h-11 px-6 text-sm sm:h-14 sm:px-12 sm:text-lg lg:h-16 lg:px-16"
       : "h-11 px-7 text-sm",
     variant === "solid"
       ? "bg-accent text-accent-fg group-hover:bg-accent-hover"
@@ -48,7 +48,7 @@ export function PillCTA({
   const circleClasses = cn(
     "inline-flex shrink-0 items-center justify-center rounded-full transition-all duration-200 theme-transition",
     size === "hero"
-      ? "h-12 w-12 sm:h-14 sm:w-14 lg:h-16 lg:w-16"
+      ? "h-11 w-11 sm:h-14 sm:w-14 lg:h-16 lg:w-16"
       : "h-11 w-11",
     variant === "solid"
       ? "bg-accent text-accent-fg group-hover:bg-accent-hover"

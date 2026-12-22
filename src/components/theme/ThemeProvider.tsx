@@ -25,7 +25,7 @@ interface ThemeContextValue {
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-const THEME_ORDER: readonly ThemeName[] = ["black", "white", "signature"];
+const THEME_ORDER: readonly ThemeName[] = ["black", "white", "signature", "green"];
 const listeners = new Set<() => void>();
 
 function emitThemeChange() {
@@ -36,10 +36,9 @@ function subscribe(callback: () => void) {
   listeners.add(callback);
 
   const handleStorage = (event: StorageEvent) => {
-    if (event.key === THEME_STORAGE_KEY) {
-      if (isThemeName(event.newValue)) {
-        document.documentElement.setAttribute("data-theme", event.newValue);
-      }
+    if (event.key === THEME_STORAGE_KEY || event.key === null) {
+      const next = isThemeName(event.newValue) ? event.newValue : DEFAULT_THEME;
+      document.documentElement.setAttribute("data-theme", next);
       callback();
     }
   };

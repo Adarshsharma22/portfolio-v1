@@ -18,6 +18,7 @@ export interface AuthenticatedAdmin {
   name: string;
   role: "admin";
   sessionId: string;
+  expiresAt: string;
 }
 
 export function assertSameOrigin(request: Request) {
@@ -33,12 +34,10 @@ export function assertSameOrigin(request: Request) {
   }
 }
 
-export function getSessionCookieOptions(expiresAt: Date) {
-  const isProd = process.env.NODE_ENV === "production";
+export function buildSessionCookieAttributes(expiresAt: Date) {
   return {
-    name: SESSION_COOKIE_NAME,
     httpOnly: true,
-    secure: isProd,
+    secure: process.env.NODE_ENV === "production",
     sameSite: "lax" as const,
     path: "/",
     expires: expiresAt,
@@ -57,7 +56,7 @@ export async function createAdminSession(userId: string, request?: Request) {
     ? hashIdentifier(extractClientIp(request.headers))
     : "";
 
-  await AdminSession.create({
+  const session = await AdminSession.create({
     userId,
     tokenHash,
     expiresAt,
@@ -69,15 +68,13 @@ export async function createAdminSession(userId: string, request?: Request) {
   await AdminUser.findByIdAndUpdate(userId, { lastLoginAt: new Date() });
 
   const cookieStore = await cookies();
-  cookieStore.set(SESSION_COOKIE_NAME, rawToken, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-    expires: expiresAt,
-  });
+  cookieStore.set(
+    SESSION_COOKIE_NAME,
+    rawToken,
+    buildSessionCookieAttributes(expiresAt)
+  );
 
-  return { expiresAt };
+  return { sessionId: String(session._id), expiresAt };
 }
 
 export async function getAdminSession(): Promise<AuthenticatedAdmin | null> {
@@ -87,14 +84,17 @@ export async function getAdminSession(): Promise<AuthenticatedAdmin | null> {
 
   await connectDB();
   const tokenHash = hashToken(rawToken);
+  const now = new Date();
   const session = await AdminSession.findOne({
     tokenHash,
-    expiresAt: { $gt: new Date() },
+    expiresAt: { $gt: now },
   }).lean();
 
   if (!session) return null;
 
-  const user = await AdminUser.findById(session.userId).lean();
+  const user = await AdminUser.findById(session.userId)
+    .select("email name role")
+    .lean();
   if (!user || user.role !== "admin") return null;
 
   return {
@@ -103,10 +103,13 @@ export async function getAdminSession(): Promise<AuthenticatedAdmin | null> {
     name: user.name,
     role: user.role,
     sessionId: String(session._id),
+    expiresAt: new Date(session.expiresAt).toISOString(),
   };
 }
 
-export async function requireAdmin(request?: Request): Promise<AuthenticatedAdmin> {
+export async function requireAdmin(
+  request?: Request
+): Promise<AuthenticatedAdmin> {
   if (request) {
     assertSameOrigin(request);
   }
@@ -129,11 +132,5 @@ export async function revokeCurrentSession() {
     await AdminSession.deleteOne({ tokenHash: hashToken(rawToken) });
   }
 
-  cookieStore.set(SESSION_COOKIE_NAME, "", {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-    expires: new Date(0),
-  });
+  cookieStore.set(SESSION_COOKIE_NAME, "", buildSessionCookieAttributes(new Date(0)));
 }

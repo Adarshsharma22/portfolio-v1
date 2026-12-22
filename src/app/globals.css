@@ -1,11 +1,12 @@
 @import "tailwindcss";
 
 /* -------------------------------------------------------------------------- */
-/* Three-Theme Design System                                                  */
+/* Four-Theme Design System                                                   */
 /* black     -> Premium Black (Default theme)                                 */
 /* white     -> Clean White (Light alternative)                               */
 /* signature -> Custom Navy / Peach / Burgundy (#161E2F #242F49 #384358       */
 /*              #FFA586 #B51A2B #541A2E)                                      */
+/* green     -> Green / Nature (#0F0F0F #202020 #5DD62C #337418 #F8F8F8)      */
 /* -------------------------------------------------------------------------- */
 
 :root,
@@ -27,7 +28,7 @@
 
   --text-primary: #f5f5f5;
   --text-secondary: #a8a8a8;
-  --text-muted: #7a7a7a;
+  --text-muted: #8f8f8f;
 
   --accent-primary: #ffffff;
   --accent-primary-fg: #0d0d0d;
@@ -45,7 +46,7 @@
   --status-success-fg: #052e16;
   --status-warning: #facc15;
   --status-warning-fg: #2b2000;
-  --status-danger: #ef4444;
+  --status-danger: #dc2626;
   --status-danger-fg: #ffffff;
 
   --focus-ring: #ffffff;
@@ -173,6 +174,61 @@
   --portrait-filter: contrast(1.04) saturate(0.95);
 }
 
+[data-theme="green"] {
+  color-scheme: dark;
+
+  /* Green / Nature Palette (#0F0F0F · #202020 · #5DD62C · #337418 · #F8F8F8) */
+  --bg-canvas: #0a0a0a;
+  --bg-page: #0f0f0f;
+  --bg-surface: #202020;
+  --bg-surface-elevated: #272727;
+  --bg-surface-subtle: #2c2f2a;
+  --bg-accent-surface: #1b3412;
+  --bg-header-blur: rgba(15, 15, 15, 0.84);
+
+  --border-subtle: rgba(248, 248, 248, 0.1);
+  --border-default: #30342e;
+  --border-strong: #5dd62c;
+
+  --text-primary: #f8f8f8;
+  --text-secondary: #c4cbc2;
+  --text-muted: #959e92;
+
+  --accent-primary: #5dd62c;
+  --accent-primary-fg: #0f0f0f;
+  --accent-primary-hover: #73e047;
+
+  --accent-secondary: #337418;
+  --accent-secondary-fg: #f8f8f8;
+
+  --ring-orbital: rgba(93, 214, 44, 0.08);
+
+  --row-invert-bg: #5dd62c;
+  --row-invert-fg: #0f0f0f;
+
+  --status-success: #5dd62c;
+  --status-success-fg: #0f0f0f;
+  --status-warning: #facc15;
+  --status-warning-fg: #2b2000;
+  --status-danger: #dc2626;
+  --status-danger-fg: #ffffff;
+
+  --focus-ring: #5dd62c;
+  --selection-bg: rgba(93, 214, 44, 0.28);
+  --selection-fg: #f8f8f8;
+
+  --shadow-card: 0 0 0 1px rgba(93, 214, 44, 0.06), 0 16px 40px rgba(0, 0, 0, 0.54);
+  --shadow-elevated: 0 0 0 1px rgba(93, 214, 44, 0.12), 0 24px 60px rgba(0, 0, 0, 0.72);
+  --accent-surface-gradient: linear-gradient(145deg, #202020 0%, #1b3412 100%);
+  --ambient-glow: radial-gradient(
+    circle at 50% 45%,
+    rgba(51, 116, 24, 0.26) 0%,
+    rgba(93, 214, 44, 0.06) 42%,
+    transparent 70%
+  );
+  --portrait-filter: contrast(1.05) saturate(0.92);
+}
+
 /* Tailwind v4 token bridge */
 @theme inline {
   --color-canvas: var(--bg-canvas);
@@ -242,7 +298,7 @@ body {
   background-color: var(--bg-page);
   border: 1px solid var(--border-subtle);
   position: relative;
-  overflow: hidden;
+  overflow: clip;
 }
 
 @media (min-width: 768px) {

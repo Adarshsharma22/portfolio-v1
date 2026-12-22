@@ -1,8 +1,8 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 import mongoose from "mongoose";
-import { connectDB } from "../src/lib/db";
-import { hashPassword } from "../src/lib/auth-crypto";
+import { connectDB } from "../src/lib/db-core";
+import { hashPassword, normalizeEmail } from "../src/lib/auth-crypto";
 import { requireEnvKey } from "../src/lib/env";
 import { AdminUser } from "../src/models";
 
@@ -13,40 +13,96 @@ function loadLocalEnv() {
   }
 }
 
-async function seedAdmin() {
-  loadLocalEnv();
+export interface AdminSeedResult {
+  status: "created" | "already_exists";
+  email: string;
+}
 
-  const email = requireEnvKey("ADMIN_EMAIL").toLowerCase().trim();
-  const password = requireEnvKey("ADMIN_PASSWORD");
+export async function runAdminSeed(params: {
+  email: string;
+  password: string;
+  name?: string;
+  repo?: {
+    findByEmail: (email: string) => Promise<{ email: string } | null>;
+    create: (doc: {
+      email: string;
+      passwordHash: string;
+      name: string;
+      role: "admin";
+    }) => Promise<{ email: string }>;
+  };
+}): Promise<AdminSeedResult> {
+  const email = normalizeEmail(params.email);
+  const password = params.password;
 
-  if (password.length < 10) {
+  if (!email || !email.includes("@")) {
+    throw new Error("ADMIN_EMAIL must be a valid email address.");
+  }
+  if (!password || password.length < 10) {
     throw new Error("ADMIN_PASSWORD must be at least 10 characters long.");
   }
 
-  await connectDB();
+  const repo = params.repo ?? {
+    findByEmail: async (normalizedEmail: string) =>
+      AdminUser.findOne({ email: normalizedEmail }).select("email").lean(),
+    create: async (doc) => {
+      const created = await AdminUser.create(doc);
+      return { email: created.email };
+    },
+  };
+
+  // Never overwrite an existing admin account's password unexpectedly
+  const existing = await repo.findByEmail(email);
+  if (existing) {
+    return { status: "already_exists", email: existing.email };
+  }
 
   const passwordHash = await hashPassword(password);
-  const result = await AdminUser.findOneAndUpdate(
-    { email },
-    {
-      $set: {
-        email,
-        passwordHash,
-        name: "Adarsh Sharma",
-        role: "admin",
-      },
-    },
-    { upsert: true, new: true, setDefaultsOnInsert: true }
-  );
+  const created = await repo.create({
+    email,
+    passwordHash,
+    name: params.name?.trim() || "Adarsh Sharma",
+    role: "admin",
+  });
 
-  console.log(`[seed:admin] Admin account ready: ${result.email}`);
+  return { status: "created", email: created.email };
 }
 
-seedAdmin()
-  .catch((err) => {
-    console.error("[seed:admin] Failed:", err instanceof Error ? err.message : err);
-    process.exitCode = 1;
-  })
-  .finally(async () => {
-    await mongoose.disconnect();
-  });
+async function main() {
+  loadLocalEnv();
+
+  const email = requireEnvKey("ADMIN_EMAIL");
+  const password = requireEnvKey("ADMIN_PASSWORD");
+
+  await connectDB();
+
+  const result = await runAdminSeed({ email, password });
+  if (result.status === "created") {
+    console.log(`[seed:admin] Created admin account: ${result.email}`);
+  } else {
+    console.log(
+      `[seed:admin] Admin account already exists (password preserved): ${result.email}`
+    );
+  }
+}
+
+// Run CLI entrypoint only when executed directly
+const isDirectRun =
+  typeof process.argv[1] === "string" &&
+  path.resolve(process.argv[1]) === path.resolve(import.meta.filename ?? "");
+
+if (isDirectRun) {
+  main()
+    .catch((err) => {
+      console.error(
+        "[seed:admin] Failed:",
+        err instanceof Error ? err.message : "Unknown error"
+      );
+      process.exitCode = 1;
+    })
+    .finally(async () => {
+      if (mongoose.connection.readyState !== 0) {
+        await mongoose.disconnect();
+      }
+    });
+}

@@ -1,4 +1,4 @@
-export type ThemeName = "black" | "white" | "signature";
+export type ThemeName = "black" | "white" | "signature" | "green";
 
 export const DEFAULT_THEME: ThemeName = "black";
 export const THEME_STORAGE_KEY = "portfolio-theme";
@@ -37,8 +37,21 @@ export const THEME_OPTIONS: readonly ThemeOptionMeta[] = [
     description: "Custom palette — #161E2F · #FFA586 · #541A2E",
     swatches: ["#161E2F", "#242F49", "#FFA586", "#541A2E"],
   },
+  {
+    id: "green",
+    label: "Green Theme",
+    shortLabel: "Green",
+    roleLabel: "Nature",
+    description: "Dark botanical palette — #0F0F0F · #202020 · #5DD62C · #337418",
+    swatches: ["#0F0F0F", "#202020", "#5DD62C", "#337418"],
+  },
 ] as const;
 
 export function isThemeName(value: unknown): value is ThemeName {
-  return value === "black" || value === "white" || value === "signature";
+  return (
+    value === "black" ||
+    value === "white" ||
+    value === "signature" ||
+    value === "green"
+  );
 }

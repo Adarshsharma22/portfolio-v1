@@ -10,12 +10,17 @@ import {
   Badge,
   Button,
   Card,
+  Container,
   Input,
+  LoadingIndicator,
   Modal,
   OrbitalRings,
   PillCTA,
+  Section,
   SectionHeading,
   SectionLabel,
+  Select,
+  Skeleton,
   Textarea,
   useToast,
 } from "@/components/ui";
@@ -68,7 +73,7 @@ export function DesignSystemShowcase() {
 
         {/* Hero Rhythm Preview */}
         <section className="relative z-10 px-5 pt-12 pb-16 sm:px-8 sm:pt-16 lg:px-12 lg:pt-20">
-          <div className="ambient-glow-backdrop pointer-events-none absolute top-1/2 left-1/2 h-[420px] w-[700px] -translate-x-1/2 -translate-y-1/2" />
+          <div className="ambient-glow-backdrop pointer-events-none absolute top-1/2 left-1/2 h-[420px] w-full max-w-[700px] -translate-x-1/2 -translate-y-1/2" />
 
           <motion.div
             initial={{ opacity: 0, y: 14 }}
@@ -340,30 +345,63 @@ export function DesignSystemShowcase() {
           </p>
         </section>
 
-        {/* Form Controls Preview */}
-        <section className="relative z-10 border-t border-border-subtle px-5 py-14 sm:px-8 lg:px-12">
-          <SectionLabel label="Form Primitives" />
-          <div className="mt-6 grid gap-5 md:grid-cols-2">
-            <Input
-              label="Full Name"
-              placeholder="Adarsh Sharma"
-              helperText="Shared input styling for Contact form and Admin CMS."
-            />
-            <Input
-              label="Validation Error State"
-              placeholder="name@example.com"
-              defaultValue="invalid-email"
-              error="Please enter a valid email address."
-            />
-            <div className="md:col-span-2">
-              <Textarea
-                label="Message"
-                placeholder="Write a message..."
-                rows={3}
+        {/* Form Controls & Loading Primitives Preview */}
+        <Section id="primitives" spacing="default">
+          <Container size="fluid" className="px-0 sm:px-0 lg:px-0">
+            <SectionLabel label="Form & Loading Primitives" />
+            <div className="mt-6 grid gap-5 md:grid-cols-2">
+              <Input
+                label="Full Name"
+                placeholder="Enter name"
+                helperText="Shared input styling for Contact form and Admin CMS."
               />
+              <Select
+                label="Theme Preference"
+                value={theme}
+                onChange={(e) => {
+                  const next = e.target.value as
+                  | "black"
+                  | "white"
+                  | "signature"
+                  | "green";
+                  setTheme(next);
+                  pushToast(`Switched to ${next} theme`, "success");
+                }}
+                options={THEME_OPTIONS.map((opt) => ({
+                  value: opt.id,
+                  label: `${opt.label} (${opt.roleLabel})`,
+                }))}
+                helperText="Accessible native select styled for all three themes."
+              />
+              <Input
+                label="Validation Error State"
+                placeholder="name@example.com"
+                defaultValue="invalid-email"
+                error="Please enter a valid email address."
+              />
+              <div className="flex flex-col justify-between gap-3 rounded-[1.25rem] border border-border-default bg-surface p-5">
+                <p className="font-mono text-xs font-medium text-fg-secondary">
+                  Loading Indicators
+                </p>
+                <div className="flex flex-wrap items-center gap-6">
+                  <LoadingIndicator size="sm" inline label="Saving..." />
+                  <LoadingIndicator size="md" inline label="Loading..." />
+                </div>
+                <div className="space-y-2 pt-1">
+                  <Skeleton className="h-3 w-3/4" />
+                  <Skeleton className="h-3 w-1/2" />
+                </div>
+              </div>
+              <div className="md:col-span-2">
+                <Textarea
+                  label="Message"
+                  placeholder="Write a message..."
+                  rows={3}
+                />
+              </div>
             </div>
-          </div>
-        </section>
+          </Container>
+        </Section>
 
         <footer className="relative z-10 flex flex-col items-start justify-between gap-3 border-t border-border-subtle px-5 py-6 text-xs text-fg-muted sm:flex-row sm:items-center sm:px-8 lg:px-12">
           <span className="font-mono">

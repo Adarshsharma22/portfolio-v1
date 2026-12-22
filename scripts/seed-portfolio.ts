@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 import mongoose from "mongoose";
-import { connectDB } from "../src/lib/db";
+import { connectDB } from "../src/lib/db-core";
 import { SINGLETON_KEY } from "../src/lib/constants";
 import {
   AboutContent,
