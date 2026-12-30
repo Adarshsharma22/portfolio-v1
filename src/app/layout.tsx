@@ -5,6 +5,7 @@ import { ThemeScript } from "@/components/theme/ThemeScript";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { MotionProvider } from "@/components/theme/MotionProvider";
 import { ToastProvider } from "@/components/ui/Toast";
+import { InitialPageLoader } from "@/components/ui/InitialPageLoader";
 import { getPublicPortfolioData } from "@/services/public-content.service";
 import { getPublicEnv } from "@/lib/env";
 import { resolveProductionBaseUrl } from "@/lib/seo";
@@ -85,7 +86,10 @@ export default async function RootLayout({
       <body className="min-h-full flex flex-col bg-canvas text-fg-primary">
         <ThemeProvider defaultTheme={initialTheme}>
           <MotionProvider>
-            <ToastProvider>{children}</ToastProvider>
+            <ToastProvider>
+              <InitialPageLoader />
+              {children}
+            </ToastProvider>
           </MotionProvider>
         </ThemeProvider>
       </body>

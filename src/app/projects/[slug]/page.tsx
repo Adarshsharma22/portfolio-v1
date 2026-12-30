@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, Code2, ExternalLink } from "lucide-react";
-import { Badge, LoadingIndicator, OrbitalRings, Section, SectionLabel } from "@/components/ui";
+import { Badge, OrbitalRings, PageLoader, Section, SectionLabel } from "@/components/ui";
 import { ThemeSwitcher } from "@/components/theme/ThemeSwitcher";
 import { ProjectVisual } from "@/components/public/ProjectVisual";
 import { Footer } from "@/components/public/Footer";
@@ -285,13 +285,7 @@ export default function ProjectDetailsPage({
   params: Promise<{ slug: string }>;
 }) {
   return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center bg-canvas px-4">
-          <LoadingIndicator label="Loading project details..." />
-        </div>
-      }
-    >
+    <Suspense fallback={<PageLoader label="Loading project details" />}>
       <ProjectDetailsContent params={params} />
     </Suspense>
   );

@@ -180,11 +180,11 @@ export function AdminShell({
       {/* Desktop Sidebar */}
       <aside
         className={cn(
-          "hidden lg:flex flex-col shrink-0 border-r border-border-subtle bg-surface transition-[width] duration-200 theme-transition",
+          "hidden lg:flex lg:sticky lg:top-0 lg:h-screen flex-col shrink-0 border-r border-border-subtle bg-surface transition-[width] duration-200 theme-transition",
           collapsed ? "w-[74px]" : "w-[260px]"
         )}
       >
-        <div className="flex h-16 items-center justify-between border-b border-border-subtle px-4">
+        <div className="flex h-16 shrink-0 items-center justify-between border-b border-border-subtle px-4">
           {!collapsed && (
             <Link
               href="/admin"
@@ -214,7 +214,7 @@ export function AdminShell({
           {renderNavLinks(collapsed)}
         </nav>
 
-        <div className="border-t border-border-subtle p-3">
+        <div className="shrink-0 border-t border-border-subtle p-3">
           <button
             type="button"
             onClick={handleSignOut}
@@ -260,7 +260,7 @@ export function AdminShell({
             <nav aria-label="Admin mobile navigation" className="flex-1 overflow-y-auto px-3 py-5">
               {renderNavLinks(false, () => setMobileOpen(false))}
             </nav>
-            <div className="border-t border-border-subtle p-3">
+            <div className="shrink-0 border-t border-border-subtle p-3">
               <button
                 type="button"
                 onClick={handleSignOut}

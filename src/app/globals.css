@@ -346,20 +346,93 @@ body {
   .portrait-tone {
     transition-duration: 0.01ms !important;
   }
+  .loader-orbit-spin,
+  .loader-progress-bar {
+    animation: none !important;
+  }
 }
 
-/* Minimal scrollbar */
+/* Editorial page loader animations (GPU-only) */
+@keyframes loader-orbit {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes loader-progress {
+  0% {
+    transform: translateX(-100%);
+  }
+  55% {
+    transform: translateX(35%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+.loader-orbit-spin {
+  animation: loader-orbit 2.4s linear infinite;
+}
+
+.loader-progress-bar {
+  animation: loader-progress 1.35s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+/* Refined theme-aware floating pill scrollbar (every page, modal & sidebar) */
+/* Firefox / browsers without ::-webkit-scrollbar support */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--accent-primary) 34%, var(--border-default)) transparent;
+  }
+}
+
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 10px;
+  height: 10px;
 }
+
 ::-webkit-scrollbar-track {
-  background: var(--bg-canvas);
+  background: transparent;
 }
+
 ::-webkit-scrollbar-thumb {
-  background: var(--border-default);
+  background-color: var(--border-default);
+  background-clip: content-box;
+  border: 3px solid transparent;
   border-radius: 9999px;
 }
+
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--text-muted);
+  background-color: var(--accent-primary);
+  border-width: 2px;
+}
+
+::-webkit-scrollbar-thumb:active {
+  background-color: var(--accent-primary);
+  border-width: 2px;
+}
+
+@supports (color: color-mix(in srgb, red, blue)) {
+  ::-webkit-scrollbar-thumb {
+    background-color: color-mix(in srgb, var(--text-muted) 42%, var(--border-default));
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: color-mix(in srgb, var(--accent-primary) 78%, var(--border-default));
+    border-width: 2px;
+  }
+}
+
+::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
 }

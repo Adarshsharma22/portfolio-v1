@@ -4,7 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Lock, LogIn } from "lucide-react";
+import { motion } from "framer-motion";
+import { Eye, EyeOff, Lock, LogIn } from "lucide-react";
 import { z } from "zod";
 import { Button, Input, OrbitalRings } from "@/components/ui";
 import { ThemeSwitcher } from "@/components/theme/ThemeSwitcher";
@@ -19,6 +20,8 @@ type LoginFormValues = z.infer<typeof loginFormSchema>;
 export function LoginForm() {
   const router = useRouter();
   const [serverError, setServerError] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [redirecting, setRedirecting] = useState(false);
 
   const {
     register,
@@ -28,6 +31,8 @@ export function LoginForm() {
     resolver: zodResolver(loginFormSchema),
     defaultValues: { email: "", password: "" },
   });
+
+  const busy = isSubmitting || redirecting;
 
   const onSubmit = async (values: LoginFormValues) => {
     setServerError("");
@@ -47,9 +52,11 @@ export function LoginForm() {
         return;
       }
 
+      // Keep loading state active and perform a single clean navigation (no racing router.refresh())
+      setRedirecting(true);
       router.replace("/admin");
-      router.refresh();
     } catch {
+      setRedirecting(false);
       setServerError("Network error. Please try again.");
     }
   };
@@ -60,7 +67,10 @@ export function LoginForm() {
         <ThemeSwitcher variant="editorial" />
       </div>
 
-      <div
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
         className="editorial-frame relative w-full max-w-md p-5 sm:p-8"
         style={{ boxShadow: "var(--shadow-elevated)" }}
       >
@@ -92,16 +102,34 @@ export function LoginForm() {
               type="email"
               placeholder="admin@example.com"
               autoComplete="email"
+              disabled={busy}
               error={errors.email?.message}
               {...register("email")}
             />
 
             <Input
               label="Password"
-              type="password"
+              type={showPassword ? "text" : "password"}
               placeholder="Enter password"
               autoComplete="current-password"
+              disabled={busy}
               error={errors.password?.message}
+              endAdornment={
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-pressed={showPassword}
+                  disabled={busy}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-surface-subtle hover:text-fg-primary focus-visible:outline-2 focus-visible:outline-offset-0 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Eye className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </button>
+              }
               {...register("password")}
             />
 
@@ -118,15 +146,21 @@ export function LoginForm() {
               type="submit"
               variant="primary"
               size="md"
-              loading={isSubmitting}
+              loading={busy}
               className="w-full"
             >
-              <LogIn className="h-4 w-4" aria-hidden="true" />
-              <span>Sign In</span>
+              {!busy && <LogIn className="h-4 w-4" aria-hidden="true" />}
+              <span>
+                {redirecting
+                  ? "Opening dashboard..."
+                  : isSubmitting
+                  ? "Signing in..."
+                  : "Sign In"}
+              </span>
             </Button>
           </form>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }

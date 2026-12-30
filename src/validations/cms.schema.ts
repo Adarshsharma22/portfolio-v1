@@ -73,17 +73,27 @@ export const skillCategorySchema = z.object({
 });
 
 export const projectSchema = z.object({
-  title: z.string().trim().min(2).max(140),
+  title: z.string().trim().min(2, "Title must be at least 2 characters.").max(140, "Title must be 140 characters or fewer."),
   slug: z
     .string()
     .trim()
-    .max(120)
+    .max(120, "Slug must be 120 characters or fewer.")
     .transform((v) => slugify(v))
     .refine((v) => v.length >= 2, { message: "Slug must contain at least 2 valid characters." }),
-  shortDescription: z.string().trim().min(10).max(360),
-  bullets: z.array(z.string().trim().min(1).max(500)).max(15).default([]),
-  techStack: z.array(z.string().trim().min(1).max(60)).max(25).default([]),
-  category: z.string().trim().min(1).max(60).default("Full-Stack"),
+  shortDescription: z
+    .string()
+    .trim()
+    .min(10, "Short description must be at least 10 characters.")
+    .max(360, "Short description must be 360 characters or fewer."),
+  bullets: z
+    .array(z.string().trim().min(1).max(500, "Each bullet highlight must be 500 characters or fewer."))
+    .max(15, "Maximum 15 bullet highlights allowed.")
+    .default([]),
+  techStack: z
+    .array(z.string().trim().min(1).max(60, "Each tech item must be 60 characters or fewer."))
+    .max(25, "Maximum 25 tech stack items allowed.")
+    .default([]),
+  category: z.string().trim().min(1, "Category is required.").max(60, "Category must be 60 characters or fewer.").default("Full-Stack"),
   githubUrl: optionalUrlSchema.default(""),
   liveUrl: optionalUrlSchema.default(""),
   coverImage: imageAssetSchema.optional(),

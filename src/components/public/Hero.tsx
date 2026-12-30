@@ -79,7 +79,7 @@ export function Hero({
         {/* Monumental asymmetric reference headline row 1 */}
         <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <h1 className="font-mono text-[2.6rem] font-semibold leading-[0.98] tracking-[-0.04em] text-fg-primary sm:text-[4.25rem] xl:text-[5.75rem]">
-            Full-stack<span className="sr-only"> Developer</span>
+            Software<span className="sr-only"> Developer</span>
           </h1>
 
           {showProjectsLink && (

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense, type ReactNode } from "react";
 import { io } from "next/cache";
 import { redirect } from "next/navigation";
-import { LoadingIndicator } from "@/components/ui";
+import { PageLoader } from "@/components/ui";
 import { getAdminSession } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
 import { ContactMessage } from "@/models";
@@ -56,9 +56,11 @@ export default function AdminDashboardLayout({
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center bg-canvas">
-          <LoadingIndicator label="Loading Admin CMS..." />
-        </div>
+        <PageLoader
+          title="Portfolio CMS"
+          subtitle="Admin Dashboard"
+          label="Loading Admin CMS"
+        />
       }
     >
       <ProtectedAdminLayout>{children}</ProtectedAdminLayout>

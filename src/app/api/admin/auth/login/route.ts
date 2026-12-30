@@ -9,10 +9,12 @@ export async function POST(request: Request) {
   try {
     assertSameOrigin(request);
 
+    // Start DB connection in parallel with JSON parsing/validation to eliminate cold-start wait
+    const dbPromise = connectDB();
     const rawBody = await parseJsonBody(request);
     const { email, password } = adminLoginSchema.parse(rawBody);
 
-    await connectDB();
+    await dbPromise;
 
     const verification = await verifyAdminCredentials({
       email,

@@ -58,6 +58,7 @@ export function ProjectsManager() {
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(BLANK_FORM);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<ProjectItem | null>(null);
 
@@ -77,11 +78,13 @@ export function ProjectsManager() {
   const openCreate = () => {
     setEditingId(null);
     setForm(BLANK_FORM);
+    setFieldErrors({});
     setEditorOpen(true);
   };
 
   const openEdit = (p: ProjectItem) => {
     setEditingId(p._id);
+    setFieldErrors({});
     setForm({
       title: p.title,
       slug: p.slug,
@@ -102,17 +105,33 @@ export function ProjectsManager() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFieldErrors({});
+
+    // Fast client-side check for common validation limits before hitting the API
+    const trimmedDesc = form.shortDescription.trim();
+    const clientErrors: Record<string, string> = {};
+    if (trimmedDesc.length < 10) {
+      clientErrors.shortDescription = "Short description must be at least 10 characters.";
+    } else if (trimmedDesc.length > 360) {
+      clientErrors.shortDescription = `Short description must be 360 characters or fewer (currently ${trimmedDesc.length}). Move extra details into Bullet Highlights.`;
+    }
+    if (Object.keys(clientErrors).length > 0) {
+      setFieldErrors(clientErrors);
+      pushToast(Object.values(clientErrors)[0], "error");
+      return;
+    }
+
     setSaving(true);
     const payload = {
       title: form.title,
       slug: form.slug || slugify(form.title),
-      shortDescription: form.shortDescription,
+      shortDescription: trimmedDesc,
       bullets: form.bulletsText
         .split("\n")
         .map((s) => s.trim())
         .filter(Boolean),
       techStack: form.techStackText
-        .split(",")
+        .split(/[,•|]/)
         .map((s) => s.trim())
         .filter(Boolean),
       category: form.category,
@@ -144,9 +163,23 @@ export function ProjectsManager() {
     if (res.ok) {
       pushToast(editingId ? "Project updated" : "Project created", "success");
       setEditorOpen(false);
+      setFieldErrors({});
       load();
     } else {
-      pushToast(res.error || "Save failed", "error");
+      if (res.details) {
+        const mapped: Record<string, string> = {};
+        for (const [key, messages] of Object.entries(res.details)) {
+          const baseKey = key.split(".")[0];
+          if (messages[0] && !mapped[baseKey]) mapped[baseKey] = messages[0];
+        }
+        setFieldErrors(mapped);
+        const firstDetail = Object.entries(res.details)
+          .map(([k, msgs]) => `${k}: ${msgs[0]}`)
+          .find(Boolean);
+        pushToast(firstDetail || res.error || "Save failed", "error");
+      } else {
+        pushToast(res.error || "Save failed", "error");
+      }
     }
   };
 
@@ -277,6 +310,7 @@ export function ProjectsManager() {
             <Input
               label="Project Title"
               value={form.title}
+              error={fieldErrors.title}
               onChange={(e) => {
                 const title = e.target.value;
                 setForm({
@@ -290,12 +324,14 @@ export function ProjectsManager() {
             <Input
               label="URL Slug"
               value={form.slug}
+              error={fieldErrors.slug}
               onChange={(e) => setForm({ ...form, slug: e.target.value })}
               required
             />
             <Input
               label="Category"
               value={form.category}
+              error={fieldErrors.category}
               onChange={(e) => setForm({ ...form, category: e.target.value })}
               required
             />
@@ -317,11 +353,16 @@ export function ProjectsManager() {
 
           <Textarea
             label="Short Description"
-            rows={2}
+            rows={3}
             value={form.shortDescription}
-            onChange={(e) =>
-              setForm({ ...form, shortDescription: e.target.value })
-            }
+            error={fieldErrors.shortDescription}
+            helperText={`${form.shortDescription.trim().length} / 360 characters — used on project cards. Put longer details in Bullet Highlights below.`}
+            onChange={(e) => {
+              setForm({ ...form, shortDescription: e.target.value });
+              if (fieldErrors.shortDescription) {
+                setFieldErrors((prev) => ({ ...prev, shortDescription: "" }));
+              }
+            }}
             required
           />
 
@@ -329,12 +370,14 @@ export function ProjectsManager() {
             label="Bullet Highlights (one per line)"
             rows={4}
             value={form.bulletsText}
+            error={fieldErrors.bullets}
             onChange={(e) => setForm({ ...form, bulletsText: e.target.value })}
           />
 
           <Input
-            label="Tech Stack (comma-separated)"
+            label="Tech Stack (comma or • separated)"
             value={form.techStackText}
+            error={fieldErrors.techStack}
             onChange={(e) => setForm({ ...form, techStackText: e.target.value })}
             placeholder="React.js, Node.js, MongoDB"
           />
@@ -344,12 +387,14 @@ export function ProjectsManager() {
               label="GitHub URL (optional)"
               placeholder="Leave empty until ready"
               value={form.githubUrl}
+              error={fieldErrors.githubUrl}
               onChange={(e) => setForm({ ...form, githubUrl: e.target.value })}
             />
             <Input
               label="Live Demo URL (optional)"
               placeholder="Leave empty until ready"
               value={form.liveUrl}
+              error={fieldErrors.liveUrl}
               onChange={(e) => setForm({ ...form, liveUrl: e.target.value })}
             />
           </div>

@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { SESSION_COOKIE_NAME } from "./constants";
 import { connectDB } from "./db";
@@ -56,16 +57,17 @@ export async function createAdminSession(userId: string, request?: Request) {
     ? hashIdentifier(extractClientIp(request.headers))
     : "";
 
-  const session = await AdminSession.create({
-    userId,
-    tokenHash,
-    expiresAt,
-    lastActiveAt: new Date(),
-    userAgent,
-    ipHash,
-  });
-
-  await AdminUser.findByIdAndUpdate(userId, { lastLoginAt: new Date() });
+  const [session] = await Promise.all([
+    AdminSession.create({
+      userId,
+      tokenHash,
+      expiresAt,
+      lastActiveAt: new Date(),
+      userAgent,
+      ipHash,
+    }),
+    AdminUser.findByIdAndUpdate(userId, { lastLoginAt: new Date() }),
+  ]);
 
   const cookieStore = await cookies();
   cookieStore.set(
@@ -77,35 +79,71 @@ export async function createAdminSession(userId: string, request?: Request) {
   return { sessionId: String(session._id), expiresAt };
 }
 
-export async function getAdminSession(): Promise<AuthenticatedAdmin | null> {
-  const cookieStore = await cookies();
-  const rawToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-  if (!rawToken) return null;
-
-  await connectDB();
-  const tokenHash = hashToken(rawToken);
-  const now = new Date();
-  const session = await AdminSession.findOne({
-    tokenHash,
-    expiresAt: { $gt: now },
-  }).lean();
-
-  if (!session) return null;
-
-  const user = await AdminUser.findById(session.userId)
-    .select("email name role")
-    .lean();
-  if (!user || user.role !== "admin") return null;
-
-  return {
-    id: String(user._id),
-    email: user.email,
-    name: user.name,
-    role: user.role,
-    sessionId: String(session._id),
-    expiresAt: new Date(session.expiresAt).toISOString(),
+interface SessionLookupRow {
+  _id: unknown;
+  expiresAt: Date | string;
+  user: {
+    _id: unknown;
+    email: string;
+    name: string;
+    role: string;
   };
 }
+
+// Single MongoDB round-trip ($lookup) + React request-level cache() so
+// repeated server checks within one render share the same lookup.
+export const getAdminSession = cache(
+  async (): Promise<AuthenticatedAdmin | null> => {
+    const cookieStore = await cookies();
+    const rawToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+    if (!rawToken) return null;
+
+    await connectDB();
+    const tokenHash = hashToken(rawToken);
+    const now = new Date();
+
+    const rows = await AdminSession.aggregate<SessionLookupRow>([
+      {
+        $match: {
+          tokenHash,
+          expiresAt: { $gt: now },
+        },
+      },
+      { $limit: 1 },
+      {
+        $lookup: {
+          from: AdminUser.collection.name,
+          localField: "userId",
+          foreignField: "_id",
+          pipeline: [
+            { $match: { role: "admin" } },
+            { $project: { email: 1, name: 1, role: 1 } },
+          ],
+          as: "user",
+        },
+      },
+      { $unwind: "$user" },
+      {
+        $project: {
+          expiresAt: 1,
+          user: 1,
+        },
+      },
+    ]);
+
+    const row = rows[0];
+    if (!row?.user || row.user.role !== "admin") return null;
+
+    return {
+      id: String(row.user._id),
+      email: row.user.email,
+      name: row.user.name,
+      role: "admin",
+      sessionId: String(row._id),
+      expiresAt: new Date(row.expiresAt).toISOString(),
+    };
+  }
+);
 
 export async function requireAdmin(
   request?: Request
